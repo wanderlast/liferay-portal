@@ -41,6 +41,7 @@ public class MembershipRequestWrapper
 		attributes.put("comments", getComments());
 		attributes.put("replyComments", getReplyComments());
 		attributes.put("replyDate", getReplyDate());
+		attributes.put("replyId", getReplyId());
 		attributes.put("replierUserId", getReplierUserId());
 		attributes.put("statusId", getStatusId());
 
@@ -101,6 +102,12 @@ public class MembershipRequestWrapper
 
 		if (replyDate != null) {
 			setReplyDate(replyDate);
+		}
+
+		Long replyId = (Long)attributes.get("replyId");
+
+		if (replyId != null) {
+			setReplyId(replyId);
 		}
 
 		Long replierUserId = (Long)attributes.get("replierUserId");
@@ -229,6 +236,16 @@ public class MembershipRequestWrapper
 	@Override
 	public Date getReplyDate() {
 		return model.getReplyDate();
+	}
+
+	/**
+	 * Returns the reply ID of this membership request.
+	 *
+	 * @return the reply ID of this membership request
+	 */
+	@Override
+	public long getReplyId() {
+		return model.getReplyId();
 	}
 
 	/**
@@ -377,6 +394,16 @@ public class MembershipRequestWrapper
 	}
 
 	/**
+	 * Sets the reply ID of this membership request.
+	 *
+	 * @param replyId the reply ID of this membership request
+	 */
+	@Override
+	public void setReplyId(long replyId) {
+		model.setReplyId(replyId);
+	}
+
+	/**
 	 * Sets the status ID of this membership request.
 	 *
 	 * @param statusId the status ID of this membership request
@@ -419,4 +446,4 @@ public class MembershipRequestWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1059555893
+// LIFERAY-SERVICE-BUILDER-HASH:-1175032169

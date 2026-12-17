@@ -1034,6 +1034,7 @@
 			<validator name="required" />
 		</field>
 		<field name="replyDate" type="Date" />
+		<field name="replyId" type="long" />
 		<field name="replierUserId" type="long" />
 		<field name="statusId" type="long" />
 	</model>

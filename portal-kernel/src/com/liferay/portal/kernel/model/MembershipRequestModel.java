@@ -193,6 +193,20 @@ public interface MembershipRequestModel
 	public void setReplyDate(Date replyDate);
 
 	/**
+	 * Returns the reply ID of this membership request.
+	 *
+	 * @return the reply ID of this membership request
+	 */
+	public long getReplyId();
+
+	/**
+	 * Sets the reply ID of this membership request.
+	 *
+	 * @param replyId the reply ID of this membership request
+	 */
+	public void setReplyId(long replyId);
+
+	/**
 	 * Returns the replier user ID of this membership request.
 	 *
 	 * @return the replier user ID of this membership request
@@ -242,4 +256,4 @@ public interface MembershipRequestModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-649223033
+// LIFERAY-SERVICE-BUILDER-HASH:-1716265320

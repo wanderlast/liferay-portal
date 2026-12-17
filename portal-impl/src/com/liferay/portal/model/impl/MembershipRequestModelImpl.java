@@ -67,8 +67,8 @@ public class MembershipRequestModelImpl
 		{"groupId", Types.BIGINT}, {"companyId", Types.BIGINT},
 		{"userId", Types.BIGINT}, {"createDate", Types.TIMESTAMP},
 		{"comments", Types.VARCHAR}, {"replyComments", Types.VARCHAR},
-		{"replyDate", Types.TIMESTAMP}, {"replierUserId", Types.BIGINT},
-		{"statusId", Types.BIGINT}
+		{"replyDate", Types.TIMESTAMP}, {"replyId", Types.BIGINT},
+		{"replierUserId", Types.BIGINT}, {"statusId", Types.BIGINT}
 	};
 
 	public static final Map<String, Integer> TABLE_COLUMNS_MAP =
@@ -84,12 +84,13 @@ public class MembershipRequestModelImpl
 		TABLE_COLUMNS_MAP.put("comments", Types.VARCHAR);
 		TABLE_COLUMNS_MAP.put("replyComments", Types.VARCHAR);
 		TABLE_COLUMNS_MAP.put("replyDate", Types.TIMESTAMP);
+		TABLE_COLUMNS_MAP.put("replyId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("replierUserId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("statusId", Types.BIGINT);
 	}
 
 	public static final String TABLE_SQL_CREATE =
-		"create table MembershipRequest (mvccVersion LONG default 0 not null,membershipRequestId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,createDate DATE null,comments STRING null,replyComments STRING null,replyDate DATE null,replierUserId LONG,statusId LONG)";
+		"create table MembershipRequest (mvccVersion LONG default 0 not null,membershipRequestId LONG not null primary key,groupId LONG,companyId LONG,userId LONG,createDate DATE null,comments STRING null,replyComments STRING null,replyDate DATE null,replyId LONG,replierUserId LONG,statusId LONG)";
 
 	public static final String TABLE_SQL_DROP = "drop table MembershipRequest";
 
@@ -135,20 +136,26 @@ public class MembershipRequestModelImpl
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long STATUSID_COLUMN_BITMASK = 2L;
+	public static final long REPLYID_COLUMN_BITMASK = 2L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long USERID_COLUMN_BITMASK = 4L;
+	public static final long STATUSID_COLUMN_BITMASK = 4L;
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link #getColumnBitmask(String)}
+	 */
+	@Deprecated
+	public static final long USERID_COLUMN_BITMASK = 8L;
 
 	/**
 	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
 	 *		#getColumnBitmask(String)}
 	 */
 	@Deprecated
-	public static final long CREATEDATE_COLUMN_BITMASK = 8L;
+	public static final long CREATEDATE_COLUMN_BITMASK = 16L;
 
 	public static final long LOCK_EXPIRATION_TIME = GetterUtil.getLong(
 		com.liferay.portal.kernel.util.PropsUtil.get(
@@ -270,6 +277,8 @@ public class MembershipRequestModelImpl
 			attributeGetterFunctions.put(
 				"replyDate", MembershipRequest::getReplyDate);
 			attributeGetterFunctions.put(
+				"replyId", MembershipRequest::getReplyId);
+			attributeGetterFunctions.put(
 				"replierUserId", MembershipRequest::getReplierUserId);
 			attributeGetterFunctions.put(
 				"statusId", MembershipRequest::getStatusId);
@@ -327,6 +336,10 @@ public class MembershipRequestModelImpl
 				"replyDate",
 				(BiConsumer<MembershipRequest, Date>)
 					MembershipRequest::setReplyDate);
+			attributeSetterBiConsumers.put(
+				"replyId",
+				(BiConsumer<MembershipRequest, Long>)
+					MembershipRequest::setReplyId);
 			attributeSetterBiConsumers.put(
 				"replierUserId",
 				(BiConsumer<MembershipRequest, Long>)
@@ -523,6 +536,30 @@ public class MembershipRequestModelImpl
 
 	@JSON
 	@Override
+	public long getReplyId() {
+		return _replyId;
+	}
+
+	@Override
+	public void setReplyId(long replyId) {
+		if (_columnOriginalValues == Collections.EMPTY_MAP) {
+			_setColumnOriginalValues();
+		}
+
+		_replyId = replyId;
+	}
+
+	/**
+	 * @deprecated As of Athanasius (7.3.x), replaced by {@link
+	 *             #getColumnOriginalValue(String)}
+	 */
+	@Deprecated
+	public long getOriginalReplyId() {
+		return GetterUtil.getLong(this.<Long>getColumnOriginalValue("replyId"));
+	}
+
+	@JSON
+	@Override
 	public long getReplierUserId() {
 		return _replierUserId;
 	}
@@ -643,6 +680,7 @@ public class MembershipRequestModelImpl
 		membershipRequestImpl.setComments(getComments());
 		membershipRequestImpl.setReplyComments(getReplyComments());
 		membershipRequestImpl.setReplyDate(getReplyDate());
+		membershipRequestImpl.setReplyId(getReplyId());
 		membershipRequestImpl.setReplierUserId(getReplierUserId());
 		membershipRequestImpl.setStatusId(getStatusId());
 
@@ -674,6 +712,8 @@ public class MembershipRequestModelImpl
 			this.<String>getColumnOriginalValue("replyComments"));
 		membershipRequestImpl.setReplyDate(
 			this.<Date>getColumnOriginalValue("replyDate"));
+		membershipRequestImpl.setReplyId(
+			this.<Long>getColumnOriginalValue("replyId"));
 		membershipRequestImpl.setReplierUserId(
 			this.<Long>getColumnOriginalValue("replierUserId"));
 		membershipRequestImpl.setStatusId(
@@ -800,6 +840,8 @@ public class MembershipRequestModelImpl
 			membershipRequestCacheModel.replyDate = Long.MIN_VALUE;
 		}
 
+		membershipRequestCacheModel.replyId = getReplyId();
+
 		membershipRequestCacheModel.replierUserId = getReplierUserId();
 
 		membershipRequestCacheModel.statusId = getStatusId();
@@ -875,6 +917,7 @@ public class MembershipRequestModelImpl
 	private String _comments;
 	private String _replyComments;
 	private Date _replyDate;
+	private long _replyId;
 	private long _replierUserId;
 	private long _statusId;
 
@@ -915,6 +958,7 @@ public class MembershipRequestModelImpl
 		_columnOriginalValues.put("comments", _comments);
 		_columnOriginalValues.put("replyComments", _replyComments);
 		_columnOriginalValues.put("replyDate", _replyDate);
+		_columnOriginalValues.put("replyId", _replyId);
 		_columnOriginalValues.put("replierUserId", _replierUserId);
 		_columnOriginalValues.put("statusId", _statusId);
 	}
@@ -948,9 +992,11 @@ public class MembershipRequestModelImpl
 
 		columnBitmasks.put("replyDate", 256L);
 
-		columnBitmasks.put("replierUserId", 512L);
+		columnBitmasks.put("replyId", 512L);
 
-		columnBitmasks.put("statusId", 1024L);
+		columnBitmasks.put("replierUserId", 1024L);
+
+		columnBitmasks.put("statusId", 2048L);
 
 		_columnBitmasks = Collections.unmodifiableMap(columnBitmasks);
 	}
@@ -959,4 +1005,4 @@ public class MembershipRequestModelImpl
 	private MembershipRequest _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-207136135
+// LIFERAY-SERVICE-BUILDER-HASH:742369286

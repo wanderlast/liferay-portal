@@ -69,7 +69,7 @@ public class MembershipRequestCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(23);
+		StringBundler sb = new StringBundler(25);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
@@ -89,6 +89,8 @@ public class MembershipRequestCacheModel
 		sb.append(replyComments);
 		sb.append(", replyDate=");
 		sb.append(replyDate);
+		sb.append(", replyId=");
+		sb.append(replyId);
 		sb.append(", replierUserId=");
 		sb.append(replierUserId);
 		sb.append(", statusId=");
@@ -137,6 +139,7 @@ public class MembershipRequestCacheModel
 			membershipRequestImpl.setReplyDate(new Date(replyDate));
 		}
 
+		membershipRequestImpl.setReplyId(replyId);
 		membershipRequestImpl.setReplierUserId(replierUserId);
 		membershipRequestImpl.setStatusId(statusId);
 
@@ -160,6 +163,8 @@ public class MembershipRequestCacheModel
 		comments = objectInput.readUTF();
 		replyComments = objectInput.readUTF();
 		replyDate = objectInput.readLong();
+
+		replyId = objectInput.readLong();
 
 		replierUserId = objectInput.readLong();
 
@@ -195,6 +200,8 @@ public class MembershipRequestCacheModel
 
 		objectOutput.writeLong(replyDate);
 
+		objectOutput.writeLong(replyId);
+
 		objectOutput.writeLong(replierUserId);
 
 		objectOutput.writeLong(statusId);
@@ -209,8 +216,9 @@ public class MembershipRequestCacheModel
 	public String comments;
 	public String replyComments;
 	public long replyDate;
+	public long replyId;
 	public long replierUserId;
 	public long statusId;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-268459852
+// LIFERAY-SERVICE-BUILDER-HASH:-1821946410

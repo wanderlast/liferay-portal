@@ -46,6 +46,8 @@ public class MembershipRequestTable extends BaseTable<MembershipRequestTable> {
 			"replyComments", String.class, Types.VARCHAR, Column.FLAG_DEFAULT);
 	public final Column<MembershipRequestTable, Date> replyDate = createColumn(
 		"replyDate", Date.class, Types.TIMESTAMP, Column.FLAG_DEFAULT);
+	public final Column<MembershipRequestTable, Long> replyId = createColumn(
+		"replyId", Long.class, Types.BIGINT, Column.FLAG_DEFAULT);
 	public final Column<MembershipRequestTable, Long> replierUserId =
 		createColumn(
 			"replierUserId", Long.class, Types.BIGINT, Column.FLAG_DEFAULT);
@@ -57,4 +59,4 @@ public class MembershipRequestTable extends BaseTable<MembershipRequestTable> {
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:116664683
+// LIFERAY-SERVICE-BUILDER-HASH:-326179936

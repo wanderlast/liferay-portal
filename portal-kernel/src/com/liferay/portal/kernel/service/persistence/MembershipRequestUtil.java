@@ -351,6 +351,67 @@ public class MembershipRequestUtil {
 	}
 
 	/**
+	 * Returns the membership request where groupId = &#63; and userId = &#63; and replyId = &#63; or throws a <code>NoSuchMembershipRequestException</code> if it could not be found.
+	 *
+	 * @param groupId the group ID
+	 * @param userId the user ID
+	 * @param replyId the reply ID
+	 * @return the matching membership request
+	 * @throws NoSuchMembershipRequestException if a matching membership request could not be found
+	 */
+	public static MembershipRequest findByG_U_R(
+			long groupId, long userId, long replyId)
+		throws com.liferay.portal.kernel.exception.
+			NoSuchMembershipRequestException {
+
+		return getPersistence().findByG_U_R(groupId, userId, replyId);
+	}
+
+	/**
+	 * Returns the membership request where groupId = &#63; and userId = &#63; and replyId = &#63; or returns <code>null</code> if it could not be found, optionally using the finder cache.
+	 *
+	 * @param groupId the group ID
+	 * @param userId the user ID
+	 * @param replyId the reply ID
+	 * @param useFinderCache whether to use the finder cache
+	 * @return the matching membership request, or <code>null</code> if a matching membership request could not be found
+	 */
+	public static MembershipRequest fetchByG_U_R(
+		long groupId, long userId, long replyId, boolean useFinderCache) {
+
+		return getPersistence().fetchByG_U_R(
+			groupId, userId, replyId, useFinderCache);
+	}
+
+	/**
+	 * Removes the membership request where groupId = &#63; and userId = &#63; and replyId = &#63; from the database.
+	 *
+	 * @param groupId the group ID
+	 * @param userId the user ID
+	 * @param replyId the reply ID
+	 * @return the membership request that was removed
+	 */
+	public static MembershipRequest removeByG_U_R(
+			long groupId, long userId, long replyId)
+		throws com.liferay.portal.kernel.exception.
+			NoSuchMembershipRequestException {
+
+		return getPersistence().removeByG_U_R(groupId, userId, replyId);
+	}
+
+	/**
+	 * Returns the number of membership requests where groupId = &#63; and userId = &#63; and replyId = &#63;.
+	 *
+	 * @param groupId the group ID
+	 * @param userId the user ID
+	 * @param replyId the reply ID
+	 * @return the number of matching membership requests
+	 */
+	public static int countByG_U_R(long groupId, long userId, long replyId) {
+		return getPersistence().countByG_U_R(groupId, userId, replyId);
+	}
+
+	/**
 	 * Returns an ordered range of all the membership requests where groupId = &#63; and userId = &#63; and statusId = &#63;.
 	 *
 	 * <p>
@@ -490,6 +551,20 @@ public class MembershipRequestUtil {
 		long membershipRequestId) {
 
 		return getPersistence().fetchByPrimaryKey(membershipRequestId);
+	}
+
+	/**
+	 * Returns the membership request where groupId = &#63; and userId = &#63; and replyId = &#63; or returns <code>null</code> if it could not be found. Uses the finder cache.
+	 *
+	 * @param groupId the group ID
+	 * @param userId the user ID
+	 * @param replyId the reply ID
+	 * @return the matching membership request, or <code>null</code> if a matching membership request could not be found
+	 */
+	public static MembershipRequest fetchByG_U_R(
+		long groupId, long userId, long replyId) {
+
+		return getPersistence().fetchByG_U_R(groupId, userId, replyId);
 	}
 
 	/**
@@ -715,4 +790,4 @@ public class MembershipRequestUtil {
 	private static volatile MembershipRequestPersistence _persistence;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1100856787
+// LIFERAY-SERVICE-BUILDER-HASH:-720201092

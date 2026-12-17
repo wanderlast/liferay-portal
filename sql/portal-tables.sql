@@ -881,6 +881,7 @@ create table MembershipRequest (
 	comments STRING null,
 	replyComments STRING null,
 	replyDate DATE null,
+	replyId LONG,
 	replierUserId LONG,
 	statusId LONG
 );
