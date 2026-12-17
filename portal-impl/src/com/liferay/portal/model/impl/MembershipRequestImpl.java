@@ -5,8 +5,25 @@
 
 package com.liferay.portal.model.impl;
 
+import com.liferay.portal.kernel.model.MembershipRequestConstants;
+
 /**
  * @author Jorge Ferrer
  */
 public class MembershipRequestImpl extends MembershipRequestBaseImpl {
+
+	@Override
+	public void setStatusId(long statusId) {
+		if (statusId != getStatusId()) {
+			if (statusId == MembershipRequestConstants.STATUS_PENDING) {
+				setReplyId(0);
+			}
+			else {
+				setReplyId(getMembershipRequestId());
+			}
+		}
+
+		super.setStatusId(statusId);
+	}
+
 }
