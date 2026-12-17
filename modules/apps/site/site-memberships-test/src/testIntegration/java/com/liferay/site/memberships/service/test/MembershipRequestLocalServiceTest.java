@@ -6,35 +6,49 @@
 package com.liferay.site.memberships.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.exception.MembershipRequestCommentsException;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.lock.LockManagerUtil;
+import com.liferay.portal.kernel.exception.SystemException;
+import com.liferay.portal.kernel.model.BaseModelListener;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.MembershipRequest;
 import com.liferay.portal.kernel.model.MembershipRequestConstants;
+import com.liferay.portal.kernel.model.ModelListener;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.security.auth.CompanyInheritableThreadLocalCallable;
 import com.liferay.portal.kernel.service.MembershipRequestLocalService;
-import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.test.AssertUtils;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.BundleContextTestUtil;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
-import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
-import com.liferay.portal.kernel.util.FriendlyURLNormalizerUtil;
-import com.liferay.portal.kernel.util.LocaleUtil;
-import com.liferay.portal.kernel.uuid.PortalUUIDUtil;
+import com.liferay.portal.test.rule.ExpectedDBType;
+import com.liferay.portal.test.rule.ExpectedLog;
+import com.liferay.portal.test.rule.ExpectedLogs;
+import com.liferay.portal.test.rule.ExpectedType;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
-import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.FutureTask;
+
+import org.hibernate.engine.jdbc.spi.SqlExceptionHelper;
+import org.hibernate.exception.ConstraintViolationException;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import org.osgi.framework.BundleContext;
+import org.osgi.framework.ServiceRegistration;
 
 /**
  * @author Balazs Breier
@@ -47,75 +61,192 @@ public class MembershipRequestLocalServiceTest {
 	public static final AggregateTestRule aggregateTestRule =
 		new LiferayIntegrationTestRule();
 
+	@ExpectedLogs(
+		expectedLogs = {
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.DB2,
+				expectedLog = "Batch failure",
+				expectedType = ExpectedType.CONTAINS
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.DB2,
+				expectedLog = "DB2 SQL Error: SQLCODE=-803",
+				expectedType = ExpectedType.CONTAINS
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.HYPERSONIC,
+				expectedLog = "integrity constraint violation",
+				expectedType = ExpectedType.PREFIX
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.MARIADB,
+				expectedLog = "Duplicate entry '",
+				expectedType = ExpectedType.CONTAINS
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.MYSQL,
+				expectedLog = "Duplicate entry '",
+				expectedType = ExpectedType.PREFIX
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.ORACLE,
+				expectedLog = "ORA-00001: unique constraint",
+				expectedType = ExpectedType.PREFIX
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.POSTGRESQL,
+				expectedLog = "Batch entry", expectedType = ExpectedType.PREFIX
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.POSTGRESQL,
+				expectedLog = "duplicate key",
+				expectedType = ExpectedType.CONTAINS
+			),
+			@ExpectedLog(
+				expectedDBType = ExpectedDBType.SQLSERVER,
+				expectedLog = "Cannot insert duplicate key row",
+				expectedType = ExpectedType.PREFIX
+			)
+		},
+		level = "ERROR", loggerClass = SqlExceptionHelper.class
+	)
 	@Test
+	@TestInfo("LPD-121159")
 	public void testAddMembershipRequest() throws Exception {
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext();
+		_testAddMembershipRequestConcurrently();
+		_testAddMembershipRequestSequentially();
+	}
 
-		Group group = _groupLocalService.addGroup(
-			StringPool.BLANK, TestPropsValues.getUserId(), 0, null, 0,
-			GroupConstants.DEFAULT_LIVE_GROUP_ID,
-			Collections.singletonMap(
-				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			Collections.singletonMap(
-				LocaleUtil.getDefault(), RandomTestUtil.randomString()),
-			GroupConstants.TYPE_SITE_RESTRICTED, null, true,
-			GroupConstants.DEFAULT_MEMBERSHIP_RESTRICTION,
-			FriendlyURLNormalizerUtil.normalize(RandomTestUtil.randomString()),
-			true, false, true, serviceContext);
+	private MembershipRequest _addMembershipRequest(Group group, User user)
+		throws Exception {
 
-		User user = UserTestUtil.addUser(null, group.getGroupId());
+		return _membershipRequestLocalService.addMembershipRequest(
+			user.getUserId(), group.getGroupId(), RandomTestUtil.randomString(),
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
+	}
 
-		MembershipRequest membershipRequest =
-			_membershipRequestLocalService.addMembershipRequest(
-				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
+	private AutoCloseable _registerMembershipRequestModelListener(
+		Group group, User user) {
 
-		try {
-			_membershipRequestLocalService.addMembershipRequest(
-				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
+		BundleContext bundleContext = BundleContextTestUtil.getBundleContext(
+			MembershipRequestLocalServiceTest.class);
+
+		ServiceRegistration<?> serviceRegistration =
+			bundleContext.registerService(
+				(Class<ModelListener<MembershipRequest>>)
+					(Class<?>)ModelListener.class,
+				new BaseModelListener<MembershipRequest>() {
+
+					@Override
+					public void onBeforeCreate(
+						MembershipRequest membershipRequest) {
+
+						if (_executed) {
+							return;
+						}
+
+						_executed = true;
+
+						FutureTask<MembershipRequest> futureTask =
+							new FutureTask<>(
+								new CompanyInheritableThreadLocalCallable<>(
+									() -> _addMembershipRequest(group, user)));
+
+						Thread thread = new Thread(
+							futureTask, "Competing Membership Request");
+
+						thread.start();
+
+						try {
+							futureTask.get();
+						}
+						catch (Exception exception) {
+							throw new SystemException(exception);
+						}
+					}
+
+					private boolean _executed;
+
+				},
+				null);
+
+		return serviceRegistration::unregister;
+	}
+
+	private void _testAddMembershipRequestConcurrently() throws Exception {
+		Group group = GroupTestUtil.addGroupWithType(
+			GroupConstants.TYPE_SITE_RESTRICTED);
+		User user = UserTestUtil.addUser();
+
+		try (AutoCloseable autoCloseable =
+				_registerMembershipRequestModelListener(group, user)) {
+
+			_addMembershipRequest(group, user);
 
 			Assert.fail();
 		}
-		catch (PortalException portalException) {
-			String message = portalException.getMessage();
+		catch (Exception exception) {
+			Throwable throwable = exception.getCause();
 
-			Assert.assertTrue(
-				message.contains("Pending membership request already exists"));
+			Assert.assertEquals(
+				ConstraintViolationException.class, throwable.getClass());
 		}
+
+		List<MembershipRequest> membershipRequests =
+			_membershipRequestLocalService.getMembershipRequests(
+				user.getUserId(), group.getGroupId(),
+				MembershipRequestConstants.STATUS_PENDING);
+
+		Assert.assertEquals(
+			membershipRequests.toString(), 1, membershipRequests.size());
+	}
+
+	private void _testAddMembershipRequestSequentially() throws Exception {
+		Group group = GroupTestUtil.addGroupWithType(
+			GroupConstants.TYPE_SITE_RESTRICTED);
+		User user = UserTestUtil.addUser();
+
+		AssertUtils.assertFailure(
+			MembershipRequestCommentsException.class, null,
+			() -> _membershipRequestLocalService.addMembershipRequest(
+				user.getUserId(), group.getGroupId(), StringPool.BLANK,
+				ServiceContextTestUtil.getServiceContext(group.getGroupId())));
+
+		MembershipRequest membershipRequest = _addMembershipRequest(
+			group, user);
+
+		Assert.assertEquals(
+			MembershipRequestConstants.STATUS_PENDING,
+			membershipRequest.getStatusId());
+
+		AssertUtils.assertFailure(
+			PortalException.class,
+			StringBundler.concat(
+				"Pending membership request already exists for group ",
+				group.getGroupId(), " and user ", user.getUserId()),
+			() -> _addMembershipRequest(group, user));
 
 		membershipRequest.setStatusId(MembershipRequestConstants.STATUS_DENIED);
 
 		_membershipRequestLocalService.updateMembershipRequest(
 			membershipRequest);
 
-		String key =
-			user.getUserId() + StringPool.UNDERLINE + group.getGroupId();
+		membershipRequest = _addMembershipRequest(group, user);
 
-		LockManagerUtil.lock(
-			MembershipRequest.class.getName(), key, PortalUUIDUtil.generate());
+		_membershipRequestLocalService.updateStatus(
+			0, membershipRequest.getMembershipRequestId(),
+			RandomTestUtil.randomString(),
+			MembershipRequestConstants.STATUS_DENIED, false,
+			ServiceContextTestUtil.getServiceContext(group.getGroupId()));
 
-		try {
-			_membershipRequestLocalService.addMembershipRequest(
+		List<MembershipRequest> membershipRequests =
+			_membershipRequestLocalService.getMembershipRequests(
 				user.getUserId(), group.getGroupId(),
-				RandomTestUtil.randomString(), serviceContext);
+				MembershipRequestConstants.STATUS_DENIED);
 
-			Assert.fail();
-		}
-		catch (PortalException portalException) {
-			String message = portalException.getMessage();
-
-			Assert.assertTrue(
-				message.contains("Pending membership request already exists"));
-		}
-		finally {
-			LockManagerUtil.unlock(MembershipRequest.class.getName(), key);
-		}
+		Assert.assertEquals(
+			membershipRequests.toString(), 2, membershipRequests.size());
 	}
-
-	@Inject
-	private GroupLocalService _groupLocalService;
 
 	@Inject
 	private MembershipRequestLocalService _membershipRequestLocalService;
